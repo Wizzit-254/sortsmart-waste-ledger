@@ -1,0 +1,9 @@
+{
+  "name": "sortsmart-waste-ledger",
+  "version": "1.0.0",
+  "description": "E-Waste & Plastic Sorting Classifier with Municipal Recovery Metrics built for Arbiter Hacks V1.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

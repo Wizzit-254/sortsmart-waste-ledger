@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SortSmart Waste Ledger — E-Waste & Plastic Recovery Classifier</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">SSWL</span>
+        <div>
+          <h1>SortSmart Waste Ledger</h1>
+          <p class="subtitle">Deterministic E-Waste &amp; Polymer Recovery Classifier + Municipal Diversion Audit</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-load-sample" type="button" class="btn btn-secondary">Load Sample Audit Batch (5)</button>
+        <button id="btn-clear-batch" type="button" class="btn btn-ghost">Clear Batch</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Left Column: Entry Form & Classifier -->
+    <section class="card" aria-labelledby="entry-heading">
+      <div class="card-header">
+        <h2 id="entry-heading">Log Waste Item</h2>
+        <span class="tag">Real-Time Rules Engine</span>
+      </div>
+
+      <form id="waste-form" novalidate>
+        <div class="form-group">
+          <label for="item-name">Item Description</label>
+          <input id="item-name" name="itemName" type="text" placeholder="e.g., Used Laptop Battery Pack" required minlength="2" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="material-id">Material / Polymer / E-Waste Code</label>
+            <select id="material-id" name="materialId" required>
+              <option value="pet_1">PET #1 (Clear Beverage Bottles)</option>
+              <option value="hdpe_2">HDPE #2 (Milk Jugs / Detergent)</option>
+              <option value="pp_5">PP #5 (Yogurt Tubs / Caps)</option>
+              <option value="film_7">Film / Multi-Layer #7 (Snack Wrappers)</option>
+              <option value="li_ion">Li-Ion Battery Cells (E-Waste)</option>
+              <option value="pcb_board">Printed Circuit Boards (E-Waste)</option>
+              <option value="copper_wire">Insulated Copper Cabling (E-Waste)</option>
+              <option value="cardboard_clean">Corrugated Cardboard (Fiber)</option>
+              <option value="aluminum_can">Aluminum Beverage Cans</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="mass-kg">Mass (kg)</label>
+            <input id="mass-kg" name="massKg" type="number" step="0.1" min="0.1" max="100000" value="12.5" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="contamination-pct">Contamination (%)</label>
+            <input id="contamination-pct" name="contaminationPct" type="number" step="1" min="0" max="100" value="5" required />
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input id="food-soiled" name="foodSoiled" type="checkbox" />
+              <span>Food-soiled / grease-stained</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="form-error" class="alert alert-error" role="alert" hidden></div>
+
+        <button type="submit" class="btn btn-primary btn-full">Classify &amp; Add to Audit Ledger</button>
+      </form>
+
+      <div id="live-preview" class="preview-box" aria-live="polite">
+        <h3>Live Classification Preview</h3>
+        <p class="muted">Adjust fields above to inspect deterministic routing, bin code, and recovery yield before logging.</p>
+        <div id="preview-content"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Municipal Metrics & Audit Ledger -->
+    <section class="stack">
+      <section class="card" aria-labelledby="metrics-heading">
+        <div class="card-header">
+          <h2 id="metrics-heading">Municipal Recovery Metrics</h2>
+          <span id="batch-alert-badge" class="tag tag-ok">Nominal</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">Diversion Rate</span>
+            <strong id="kpi-diversion" class="kpi-value">0.0%</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Recovered Mass</span>
+            <strong id="kpi-recovered" class="kpi-value">0.0 kg</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">E-Waste Isolated</span>
+            <strong id="kpi-ewaste" class="kpi-value">0.0 kg</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Avoided CO2e</span>
+            <strong id="kpi-co2e" class="kpi-value">0.0 kg</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Est. Commodity Value</span>
+            <strong id="kpi-value" class="kpi-value">$0.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Weighted Contamination</span>
+            <strong id="kpi-contamination" class="kpi-value">0.0%</strong>
+          </div>
+        </div>
+
+        <div id="batch-quality-banner" class="alert alert-warn" hidden></div>
+      </section>
+
+      <section class="card" aria-labelledby="ledger-heading">
+        <div class="card-header">
+          <h2 id="ledger-heading">Audit Batch Ledger (<span id="item-count">0</span>)</h2>
+          <div class="ledger-actions">
+            <button id="btn-export-md" type="button" class="btn btn-secondary btn-sm">Export Audit Markdown</button>
+          </div>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          <p>No items in the current audit ledger. Add a waste item on the left or click <strong>Load Sample Audit Batch (5)</strong> to inspect a municipal sorting run.</p>
+        </div>
+
+        <div class="table-wrap" id="ledger-table-wrap" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Item &amp; Material</th>
+                <th>Stream &amp; Bin</th>
+                <th>Mass</th>
+                <th>Recovery</th>
+                <th>CO2e / Value</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="export-modal" class="export-box" hidden>
+          <div class="export-header">
+            <h3>Markdown Audit Report</h3>
+            <button id="btn-copy-md" type="button" class="btn btn-primary btn-sm">Copy Markdown</button>
+          </div>
+          <pre id="export-pre"></pre>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <p>SortSmart Waste Ledger — Built for Arbiter Hacks V1 (Rethinking Waste). Sample batches are explicitly tagged as <code>SAMPLE</code>; live entries calculate deterministic recovery yields locally.</p>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
